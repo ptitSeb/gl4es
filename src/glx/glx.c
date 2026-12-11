@@ -390,7 +390,9 @@ static void init_display(Display *display) {
 
 #ifdef HYBRIS
     EGLint attribs[] = { EGL_NONE };
-    eglDisplay = egl_eglGetPlatformDisplay(EGL_PLATFORM_ANDROID_KHR, EGL_DEFAULT_DISPLAY, attribs);
+    eglDisplay = egl_eglGetPlatformDisplay(EGL_PLATFORM_X11_EXT, g_display, attribs);
+    if (eglDisplay == EGL_NO_DISPLAY)
+      eglDisplay = egl_eglGetPlatformDisplay(EGL_PLATFORM_ANDROID_KHR, EGL_DEFAULT_DISPLAY, attribs);
 #endif
 
     if(!eglDisplay) {
