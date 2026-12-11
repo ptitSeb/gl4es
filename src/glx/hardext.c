@@ -9,6 +9,9 @@
 #include "rpi.h"
 #endif
 #include "glx_gbm.h"
+#ifdef HYBRIS
+#include <X11/Xlib.h>
+#endif
 
 #ifndef EGL_PLATFORM_GBM_KHR
 #define EGL_PLATFORM_GBM_KHR                     0x31D7
@@ -255,9 +258,16 @@ void GetHardwareExtensions(int notest)
     else
 #endif
 #ifdef HYBRIS
+    int hybris_slow_path = 0;
     {
-        EGLint attribs[] = { EGL_NONE };
+      Display * xDisplay = XOpenDisplay(NULL);
+      EGLint attribs[] = { EGL_NONE };
+      eglDisplay = egl_eglGetPlatformDisplay(EGL_PLATFORM_X11_EXT, xDisplay, NULL);
+      if (eglDisplay == EGL_NO_DISPLAY) {
         eglDisplay = egl_eglGetPlatformDisplay(EGL_PLATFORM_ANDROID_KHR, EGL_DEFAULT_DISPLAY, attribs);
+        hybris_slow_path = 1;
+      }
+      XCloseDisplay(xDisplay);
     }
 #else
         eglDisplay = egl_eglGetDisplay(EGL_DEFAULT_DISPLAY);
@@ -280,8 +290,19 @@ void GetHardwareExtensions(int notest)
 #endif
     //SHUT_LOGD("EGL extension: %s\n", eglExts);
     if(eglExts && strstr(eglExts, "EGL_ANDROID_image_native_buffer ")) {
+#ifdef HYBRIS
+        hardext.android = hybris_slow_path;
+        if (hardext.android == 1) {
+          globals4es.usefb = 0;
+          globals4es.usepbuffer = 1;
+          SHUT_LOGD("libhybris driver detected, disabling X11 direct_copy for PBuffer\n");
+        } else {
+          SHUT_LOGD("libhybris driver using X11 EGL\n");
+        }
+#else
         hardext.android = 1;
         SHUT_LOGD("Android driver detected, disabling X11 direct_copy for PBuffer\n");
+#endif
     }
 #ifndef PANDORA
     if(!configsFound) {
