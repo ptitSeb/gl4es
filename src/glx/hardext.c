@@ -267,7 +267,8 @@ void GetHardwareExtensions(int notest)
         eglDisplay = egl_eglGetPlatformDisplay(EGL_PLATFORM_ANDROID_KHR, EGL_DEFAULT_DISPLAY, attribs);
         hybris_slow_path = 1;
       }
-      XCloseDisplay(xDisplay);
+      if (xDisplay)
+        XCloseDisplay(xDisplay);
     }
 #else
         eglDisplay = egl_eglGetDisplay(EGL_DEFAULT_DISPLAY);
