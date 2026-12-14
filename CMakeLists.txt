@@ -5,11 +5,22 @@ include(CheckCompilerFlag)
 
 project(gl4es LANGUAGES C)
 
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin)
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/lib)
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/lib)
+# Keep standalone output paths, but inherit the parent project's settings
+# when GL4ES is included using add_subdirectory().
+set(GL4ES_AS_LIB_DEFAULT OFF)
+if(NOT CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+    set(GL4ES_AS_LIB_DEFAULT ON)
+endif()
+option(GL4ES_AS_LIB "Build GL4ES as part of another CMake project" ${GL4ES_AS_LIB_DEFAULT})
+unset(GL4ES_AS_LIB_DEFAULT)
 
-link_directories(${CMAKE_LIBRARY_OUTPUT_DIRECTORY})
+if(NOT GL4ES_AS_LIB)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
+    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
+    set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
+
+    link_directories(${CMAKE_LIBRARY_OUTPUT_DIRECTORY})
+endif()
 
 option(PANDORA "Set to ON if targeting an OpenPandora device" ${PANDORA})
 option(PYRA "Set to ON if targeting an Dragonbox Pyra device" ${PYRA})
@@ -216,7 +227,9 @@ if(USE_CCACHE)
     endif()
 endif()
 
-link_directories(${CMAKE_SOURCE_DIR}/lib)
+if(NOT GL4ES_AS_LIB)
+    link_directories(${PROJECT_SOURCE_DIR}/lib)
+endif()
 if(NOT WIN32_MSVC)
     check_compiler_flag(C -std=gnu11 SUPPORTS_GNU11)
     check_compiler_flag(C -funwind-tables SUPPORTS_UNWIND_TABLES)
@@ -257,6 +270,11 @@ endif()
 include_directories(include)
 add_subdirectory(src)
 
+# Standalone graphics tests are not part of the consuming project.
+if(GL4ES_AS_LIB)
+    return()
+endif()
+
 enable_testing()
 
 macro(create_test test_name test_filename calls_count tolerance)
@@ -264,44 +282,44 @@ macro(create_test test_name test_filename calls_count tolerance)
         add_test(${test_name}
             ${CMAKE_COMMAND}
             -D LIBRARY_FOLDER=${CMAKE_LIBRARY_OUTPUT_DIRECTORY}
-            -D TESTS_DIRECTORY=${CMAKE_SOURCE_DIR}/tests
+            -D TESTS_DIRECTORY=${PROJECT_SOURCE_DIR}/tests
             -D TEST_FILENAME=${test_filename}
             -D CALLS=${calls_count}
             -D TOLERANCE=${tolerance}
             -D EXTRACT_RANGE=${ARGV4}
-            -P ${CMAKE_SOURCE_DIR}/test.cmake)
+            -P ${PROJECT_SOURCE_DIR}/test.cmake)
     elseif (${ARGC} EQUAL 6)
         if (${ARGV4} STREQUAL "NOEXTRACT_RANGE")
             add_test(${test_name}
                 ${CMAKE_COMMAND}
                 -D LIBRARY_FOLDER=${CMAKE_LIBRARY_OUTPUT_DIRECTORY}
-                -D TESTS_DIRECTORY=${CMAKE_SOURCE_DIR}/tests
+                -D TESTS_DIRECTORY=${PROJECT_SOURCE_DIR}/tests
                 -D TEST_FILENAME=${test_filename}
                 -D CALLS=${calls_count}
                 -D TOLERANCE_GLES1=${tolerance}
                 -D TOLERANCE_GLES2=${ARGV5}
-                -P ${CMAKE_SOURCE_DIR}/test.cmake)
+                -P ${PROJECT_SOURCE_DIR}/test.cmake)
         else (${ARGV4} STREQUAL "NOEXTRACT_RANGE")
             add_test(${test_name}
                 ${CMAKE_COMMAND}
                 -D LIBRARY_FOLDER=${CMAKE_LIBRARY_OUTPUT_DIRECTORY}
-                -D TESTS_DIRECTORY=${CMAKE_SOURCE_DIR}/tests
+                -D TESTS_DIRECTORY=${PROJECT_SOURCE_DIR}/tests
                 -D TEST_FILENAME=${test_filename}
                 -D CALLS=${calls_count}
                 -D TOLERANCE_GLES1=${tolerance}
                 -D TOLERANCE_GLES2=${ARGV5}
                 -D EXTRACT_RANGE=${ARGV4}
-                -P ${CMAKE_SOURCE_DIR}/test.cmake)
+                -P ${PROJECT_SOURCE_DIR}/test.cmake)
         endif (${ARGV4} STREQUAL "NOEXTRACT_RANGE")
     else (${ARGC} EQUAL 5)
         add_test(${test_name}
             ${CMAKE_COMMAND}
             -D LIBRARY_FOLDER=${CMAKE_LIBRARY_OUTPUT_DIRECTORY}
-            -D TESTS_DIRECTORY=${CMAKE_SOURCE_DIR}/tests
+            -D TESTS_DIRECTORY=${PROJECT_SOURCE_DIR}/tests
             -D TEST_FILENAME=${test_filename}
             -D CALLS=${calls_count}
             -D TOLERANCE=${tolerance}
-            -P ${CMAKE_SOURCE_DIR}/test.cmake)
+            -P ${PROJECT_SOURCE_DIR}/test.cmake)
     endif (${ARGC} EQUAL 5)
 endmacro(create_test)
 
@@ -310,23 +328,23 @@ macro(create_test_GLES test_name GLES test_filename calls_count tolerance)
         add_test(${test_name}_GLES${GLES}
             ${CMAKE_COMMAND}
             -D LIBRARY_FOLDER=${CMAKE_LIBRARY_OUTPUT_DIRECTORY}
-            -D TESTS_DIRECTORY=${CMAKE_SOURCE_DIR}/tests
+            -D TESTS_DIRECTORY=${PROJECT_SOURCE_DIR}/tests
             -D TEST_FILENAME=${test_filename}
             -D CALLS=${calls_count}
             -D TOLERANCE=${tolerance}
             -D EXTRACT_RANGE=${ARGV4}
             -D GLES_FORCED=${GLES}
-            -P ${CMAKE_SOURCE_DIR}/test.cmake)
+            -P ${PROJECT_SOURCE_DIR}/test.cmake)
     else (${ARGC} EQUAL 5)
         add_test(${test_name}_GLES${GLES}
             ${CMAKE_COMMAND}
             -D LIBRARY_FOLDER=${CMAKE_LIBRARY_OUTPUT_DIRECTORY}
-            -D TESTS_DIRECTORY=${CMAKE_SOURCE_DIR}/tests
+            -D TESTS_DIRECTORY=${PROJECT_SOURCE_DIR}/tests
             -D TEST_FILENAME=${test_filename}
             -D CALLS=${calls_count}
             -D TOLERANCE=${tolerance}
             -D GLES_FORCED=${GLES}
-            -P ${CMAKE_SOURCE_DIR}/test.cmake)
+            -P ${PROJECT_SOURCE_DIR}/test.cmake)
     endif (${ARGC} EQUAL 5)
 endmacro(create_test_GLES)
 
