@@ -225,13 +225,15 @@ else()
     if(CMAKE_SHARED_LIBRARY_SUFFIX MATCHES ".so")
         set_target_properties(GL PROPERTIES SUFFIX ".so.1")
     endif()
-    install(TARGETS GL
-      LIBRARY
-      DESTINATION "usr/lib/gl4es/"
-    )
-    install(FILES "../include/gl4esinit.h" "../include/gl4eshint.h"
-      DESTINATION "usr/include/gl4es/"
-    )
+    if(NOT GL4ES_AS_LIB)
+        install(TARGETS GL
+          LIBRARY
+          DESTINATION "usr/lib/gl4es/"
+        )
+        install(FILES "../include/gl4esinit.h" "../include/gl4eshint.h"
+          DESTINATION "usr/include/gl4es/"
+        )
+    endif()
 endif()
 
 
