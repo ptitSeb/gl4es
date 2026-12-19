@@ -71,6 +71,27 @@ You can use cmake and mix command line argument to custom build your version of 
 
  `mkdir build; cd build; cmake .. -DBCMHOST=1 -DNOEGL=1 -DNOX11=1 -DDEFAULT_ES=2 -DUSE_CLOCK=ON -DCMAKE_C_FLAGS="-marm -mcpu=cortex-a9 -mfpu=neon -mfloat-abi=hard" -DCMAKE_BUILD_TYPE=RelWithDebInfo; make`
 
+*Using GL4ES as a CMake subproject*
+---
+
+When GL4ES is included with `add_subdirectory()`, `GL4ES_AS_LIB` defaults to
+`ON`. In this mode GL4ES inherits the parent's output directory settings,
+does not add its standalone install rules, and does not register its
+standalone graphics tests. A standalone GL4ES build retains its existing
+behavior by default. The option can also be set explicitly in the CMake cache.
+
+For example, on a non-Windows target (choose the platform options appropriate
+for your application):
+
+```cmake
+add_subdirectory(external/gl4es)
+target_include_directories(myapp PRIVATE external/gl4es/include)
+target_link_libraries(myapp PRIVATE GL)
+```
+
+Here `myapp` is an existing application target. On Windows the GL4ES
+library target is named `OPENGL32` instead.
+
 ----
 
 Testing
